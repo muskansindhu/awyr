@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Sex {
+  MALE
+  FEMALE
+
+  @@map("sex")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  passwordHash  String
+  sex           Sex
+  age           Int
+  height        Float
+  weight        Float
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  healthStats   HealthStat[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model HealthStat {
+  id           String    @id @default(cuid())
+  userId       String
+  steps        Int
+  energy       Int
+  menstruation Boolean?
+  distance     Float
+  capturedAt   DateTime
+  source       String    @default("apple-shortcuts")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, capturedAt])
+  @@map("health_stats")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_tokens")
+}
